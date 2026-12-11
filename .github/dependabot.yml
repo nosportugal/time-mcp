@@ -1,0 +1,297 @@
+version: 2
+
+# Private Artifactory registries for Inovacao repositories.
+# PREREQUISITE: Org-level Dependabot secrets `ARTIFACTORY_USERNAME` and
+# `ARTIFACTORY_TOKEN` must be configured in `nosportugal` for repositories
+# using private NuGet or Go feeds.
+registries:
+  nuget-zondev:
+    type: nuget-feed
+    url: https://nosartifactory.jfrog.io/artifactory/api/nuget/v3/nuget-zondev
+    username: ${{ secrets.ARTIFACTORY_USERNAME }}
+    password: ${{ secrets.ARTIFACTORY_TOKEN }}
+  nos-goproxy:
+    type: goproxy-server
+    url: https://nosartifactory.jfrog.io/artifactory/api/go/nosi-go
+    username: ${{ secrets.ARTIFACTORY_USERNAME }}
+    password: ${{ secrets.ARTIFACTORY_TOKEN }}
+
+# CI and developer-tooling updates (GitHub Actions, pre-commit hooks, and
+# docker-compose services) are consolidated into a single weekly pull request
+# via the `tooling` multi-ecosystem group.
+multi-ecosystem-groups:
+  tooling:
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    labels:
+      - dependencies
+
+updates:
+  # --- Cross-cutting CI & developer tooling (grouped together) ---
+  - package-ecosystem: github-actions
+    directory: /
+    patterns:
+      - "*"
+    multi-ecosystem-group: tooling
+
+  - package-ecosystem: pre-commit
+    directory: /
+    patterns:
+      - "*"
+    multi-ecosystem-group: tooling
+
+  - package-ecosystem: docker-compose
+    directory: /
+    patterns:
+      - "*"
+    multi-ecosystem-group: tooling
+
+  # --- Docker images ---
+  # Minor/patch bumps are grouped weekly; major base-image bumps arrive as
+  # individual PRs so breaking runtime upgrades are reviewed explicitly.
+  # Security updates are grouped into a dedicated PR and delivered immediately.
+  - package-ecosystem: docker
+    directories:
+      - "**/*"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - docker
+    groups:
+      docker-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      docker-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # --- .NET / C# (NuGet) ---
+  - package-ecosystem: nuget
+    directories:
+      - "**/*"
+    registries:
+      - nuget-zondev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - dotnet
+    groups:
+      nuget-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      nuget-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # --- JavaScript / TypeScript (npm, Yarn, pnpm) ---
+  # Scoped to root directory `/` to avoid breaking workspace lockfiles in
+  # monorepos where nested package.json files share a root lockfile.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    versioning-strategy: increase
+    labels:
+      - dependencies
+      - javascript
+    groups:
+      npm-production:
+        applies-to: version-updates
+        dependency-type: production
+        update-types:
+          - minor
+          - patch
+      npm-development:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # --- Python (pip / pyproject.toml / Pipenv / Poetry) ---
+  - package-ecosystem: pip
+    directories:
+      - "**/*"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - python
+    groups:
+      pip-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      pip-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # --- Go (gomod) ---
+  - package-ecosystem: gomod
+    directory: /
+    registries:
+      - nos-goproxy
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - golang
+    groups:
+      gomod-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      gomod-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # --- PHP (Composer) ---
+  - package-ecosystem: composer
+    directories:
+      - "**/*"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - php
+    groups:
+      composer-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      composer-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # --- Java / Kotlin (Gradle) ---
+  - package-ecosystem: gradle
+    directories:
+      - "**/*"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - gradle
+    groups:
+      gradle-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      gradle-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # --- Dart / Flutter (Pub) ---
+  - package-ecosystem: pub
+    directories:
+      - "**/*"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - dart
+    groups:
+      pub-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      pub-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # --- Terraform ---
+  - package-ecosystem: terraform
+    directories:
+      - "**/*"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Lisbon
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - terraform
+    groups:
+      terraform-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+      terraform-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
