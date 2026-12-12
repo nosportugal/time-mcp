@@ -1,21 +1,5 @@
 version: 2
 
-# Private Artifactory registries for Inovacao repositories.
-# PREREQUISITE: Org-level Dependabot secrets `ARTIFACTORY_USERNAME` and
-# `ARTIFACTORY_TOKEN` must be configured in `nosportugal` for repositories
-# using private NuGet or Go feeds.
-registries:
-  nuget-zondev:
-    type: nuget-feed
-    url: https://nosartifactory.jfrog.io/artifactory/api/nuget/v3/nuget-zondev
-    username: ${{ secrets.ARTIFACTORY_USERNAME }}
-    password: ${{ secrets.ARTIFACTORY_TOKEN }}
-  nos-goproxy:
-    type: goproxy-server
-    url: https://nosartifactory.jfrog.io/artifactory/api/go/nosi-go
-    username: ${{ secrets.ARTIFACTORY_USERNAME }}
-    password: ${{ secrets.ARTIFACTORY_TOKEN }}
-
 # CI and developer-tooling updates (GitHub Actions, pre-commit hooks, and
 # docker-compose services) are consolidated into a single weekly pull request
 # via the `tooling` multi-ecosystem group.
@@ -82,8 +66,6 @@ updates:
   - package-ecosystem: nuget
     directories:
       - "**/*"
-    registries:
-      - nuget-zondev
     schedule:
       interval: weekly
       day: monday
@@ -132,6 +114,7 @@ updates:
         applies-to: version-updates
         dependency-type: development
         update-types:
+          - major
           - minor
           - patch
       npm-security:
@@ -153,11 +136,17 @@ updates:
       - dependencies
       - python
     groups:
-      pip-minor-patch:
+      pip-production:
         applies-to: version-updates
-        patterns:
-          - "*"
+        dependency-type: production
         update-types:
+          - minor
+          - patch
+      pip-development:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - major
           - minor
           - patch
       pip-security:
@@ -168,8 +157,6 @@ updates:
   # --- Go (gomod) ---
   - package-ecosystem: gomod
     directory: /
-    registries:
-      - nos-goproxy
     schedule:
       interval: weekly
       day: monday
@@ -206,11 +193,17 @@ updates:
       - dependencies
       - php
     groups:
-      composer-minor-patch:
+      composer-production:
         applies-to: version-updates
-        patterns:
-          - "*"
+        dependency-type: production
         update-types:
+          - minor
+          - patch
+      composer-development:
+        applies-to: version-updates
+        dependency-type: development
+        update-types:
+          - major
           - minor
           - patch
       composer-security:
@@ -245,9 +238,10 @@ updates:
           - "*"
 
   # --- Dart / Flutter (Pub) ---
+  # Scoped to root directory `/` to avoid breaking shared root `pubspec.lock`
+  # in Dart workspaces (e.g. nosi-ott-app-ott4all).
   - package-ecosystem: pub
-    directories:
-      - "**/*"
+    directory: /
     schedule:
       interval: weekly
       day: monday
